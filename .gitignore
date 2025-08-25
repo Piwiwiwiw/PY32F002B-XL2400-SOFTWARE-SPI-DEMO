@@ -1,0 +1,43 @@
+# Keil特定文件
+*.uvgui.*
+*.uvopt
+*.bak
+*.lst
+*.build_log.htm
+
+# 编译输出文件
+Objects/
+Listings/
+*.axf
+*.elf
+*.map
+*.o
+*.d
+*.crf
+*.lnp
+*.dep
+*.iex
+*.htm
+
+# 调试文件
+*.cdb
+*.ini
+*.dbg
+
+# 临时文件
+*.tmp
+*.__i
+*.sct
+*.jlink
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE文件
+.vscode/
+.idea/
+*.workspace
+
+# 日志文件
+*.log
