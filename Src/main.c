@@ -29,38 +29,64 @@
   */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
+#include "RF_SPI.h"
+#include "RF.h"
 /* Private define ------------------------------------------------------------*/
-#define LED_GPIO_PIN                 LED3_PIN
-#define LED_GPIO_PORT                LED3_GPIO_PORT
-#define LED_GPIO_CLK_ENABLE()        LED3_GPIO_CLK_ENABLE()
-
 /* Private variables ---------------------------------------------------------*/
+uint8_t RF_TX_Test[8]={1,1,4,5,1,4,1,9};//????
+uint8_t RF_RX_Test[8]={0};
 /* Private user code ---------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private function prototypes -----------------------------------------------*/
-static void APP_GpioConfig(void);
+static void GPIO_Init(void);
+static void SystemClock_Config(void);
+// ???? printf ?????,??????
 
 /**
   * @brief  Main program.
   * @retval int
   */
 int main(void)
+{		
+	  HAL_Init();
+		GPIO_Init();
+		RF_GPIO_Init();//???????
+		RF_SPI_Init();//??SPI?????
+		RF_Init(); //?????
+		RF_Tx_Mode();//???????
+		RF_Set_Chn(76);
+		HAL_Delay(200);
+		while(1) 
+		{
+			RF_Send_Data(RF_TX_Test);
+			Read_RF_Buff(0X07, RF_RX_Test, 2);
+			HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_6);
+			HAL_Delay(250);
+		}
+}	
+/**
+  * @brief  GPIO configuration.
+  * @param  None
+  * @retval None
+  */
+
+static void GPIO_Init(void)
 {
-  /* Reset of all peripherals, Initializes the Systick. */
-  HAL_Init();
-  
-  /* Initialize GPIO */
-  APP_GpioConfig();
-
-  while (1)
-  {
-    /* Delay 250ms */
-    HAL_Delay(250);
-
-    /* LED flipping */
-    HAL_GPIO_TogglePin(LED_GPIO_PORT, LED_GPIO_PIN);
-  }
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+	__HAL_RCC_GPIOB_CLK_ENABLE();
+    // UART1 TX = PA6, RX = PA4
+	GPIO_InitStruct.Pin = GPIO_PIN_6;
+	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;    // ????
+	GPIO_InitStruct.Pull = GPIO_NOPULL;
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+	GPIO_InitStruct.Alternate = GPIO_AF1_USART1;
+	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+	
+	GPIO_InitStruct.Pin = GPIO_PIN_4;
+	GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+	GPIO_InitStruct.Pull = GPIO_NOPULL;
+	GPIOA
 }
 
 /**
@@ -68,18 +94,11 @@ int main(void)
   * @param  None
   * @retval None
   */
-static void APP_GpioConfig(void)
+
+
+
+void SystemClock_Config(void)
 {
-  GPIO_InitTypeDef  GPIO_InitStruct = {0};
-
-  LED_GPIO_CLK_ENABLE();                                 /* Enable GPIOA clock */
-
-  GPIO_InitStruct.Pin = LED_GPIO_PIN;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;            /* Push-pull output */
-  GPIO_InitStruct.Pull = GPIO_PULLUP;                    /* Enable pull-up */
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;          /* GPIO speed */  
-  /* GPIO initialization */
-  HAL_GPIO_Init(LED_GPIO_PORT, &GPIO_InitStruct);
 }
 
 /**
@@ -87,6 +106,7 @@ static void APP_GpioConfig(void)
   * @param  None
   * @retval None
   */
+
 void APP_ErrorHandler(void)
 {
   while (1)

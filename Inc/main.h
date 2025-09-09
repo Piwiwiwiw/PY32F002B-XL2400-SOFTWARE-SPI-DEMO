@@ -38,9 +38,10 @@ extern "C" {
 #endif
 
 /* Includes ------------------------------------------------------------------*/
+#include "py32f002bx5.h"
 #include "py32f0xx_hal.h"
 #include "py32f002bxx_Start_Kit.h"
-
+#include "py32f002b_hal_spi.h"
 /* Private includes ----------------------------------------------------------*/
 /* Private defines -----------------------------------------------------------*/
 /* Exported variables prototypes ---------------------------------------------*/
