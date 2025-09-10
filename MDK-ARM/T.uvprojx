@@ -7,7 +7,7 @@
 
   <Targets>
     <Target>
-      <TargetName>Template</TargetName>
+      <TargetName>XL2400 Driver</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
       <pCCUsed>6160000::V6.16::ARMCLANG</pCCUsed>
@@ -134,11 +134,11 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>-1</DriverSelection>
+            <DriverSelection>4096</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
-          <Flash3></Flash3>
+          <Flash3>"" ()</Flash3>
           <Flash4></Flash4>
           <pFcarmOut></pFcarmOut>
           <pFcarmGrp></pFcarmGrp>
@@ -328,7 +328,7 @@
             <uC99>0</uC99>
             <uGnu>0</uGnu>
             <useXO>0</useXO>
-            <v6Lang>3</v6Lang>
+            <v6Lang>5</v6Lang>
             <v6LangP>3</v6LangP>
             <vShortEn>1</vShortEn>
             <vShortWch>1</vShortWch>
@@ -337,9 +337,9 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls></MiscControls>
-              <Define>USE_HAL_DRIVER,PY32F002Bx5</Define>
+              <Define>USE_HAL_DRIVER,PY32F002Bx5,HAL_TIM_MODULE_ENABLED</Define>
               <Undefine></Undefine>
-              <IncludePath>..\Inc;..\Drivers\PY32F002B_HAL_Driver\Inc;..\Drivers\CMSIS\Device\PY32F0xx\Include;..\Drivers\CMSIS\Include;..\Drivers\BSP\PY32F002Bxx_Start_Kit</IncludePath>
+              <IncludePath>..\Inc;..\Drivers\PY32F002B_HAL_Driver\Inc;..\Drivers\CMSIS\Device\PY32F0xx\Include;..\Drivers\CMSIS\Include;..\Drivers\BSP\PY32F002Bxx_Start_Kit;..\XL2400P_Drivers\SPI;..\XL2400P_Drivers\RF;..\XL2400P_Drivers\Delay</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -412,6 +412,16 @@
               <FileName>py32f002b_it.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Src\py32f002b_it.c</FilePath>
+            </File>
+            <File>
+              <FileName>py32f002b_hal_conf.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Inc\py32f002b_hal_conf.h</FilePath>
+            </File>
+            <File>
+              <FileName>py32f002b_it.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Inc\py32f002b_it.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -526,6 +536,41 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Lib</GroupName>
+          <Files>
+            <File>
+              <FileName>RF_SPI.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\XL2400P_Drivers\SPI\RF_SPI.c</FilePath>
+            </File>
+            <File>
+              <FileName>RF_SPI.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\XL2400P_Drivers\SPI\RF_SPI.h</FilePath>
+            </File>
+            <File>
+              <FileName>RF.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\XL2400P_Drivers\RF\RF.c</FilePath>
+            </File>
+            <File>
+              <FileName>RF.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\XL2400P_Drivers\RF\RF.h</FilePath>
+            </File>
+            <File>
+              <FileName>RF_Delay.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\XL2400P_Drivers\Delay\RF_Delay.c</FilePath>
+            </File>
+            <File>
+              <FileName>RF_Delay.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\XL2400P_Drivers\Delay\RF_Delay.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>::CMSIS</GroupName>
         </Group>
       </Groups>
@@ -538,7 +583,7 @@
       <component Cclass="CMSIS" Cgroup="CORE" Cvendor="ARM" Cversion="6.1.1" condition="ARMv6_7_8-M Device">
         <package name="CMSIS" schemaVersion="1.7.40" url="https://www.keil.com/pack/" vendor="ARM" version="6.2.0"/>
         <targetInfos>
-          <targetInfo name="Template"/>
+          <targetInfo name="XL2400 Driver"/>
         </targetInfos>
       </component>
     </components>

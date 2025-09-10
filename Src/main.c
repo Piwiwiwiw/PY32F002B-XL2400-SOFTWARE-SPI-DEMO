@@ -29,57 +29,106 @@
   */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
+#include "RF_SPI.h"
+#include "RF.h"
 /* Private define ------------------------------------------------------------*/
-#define LED_GPIO_PIN                 LED3_PIN
-#define LED_GPIO_PORT                LED3_GPIO_PORT
-#define LED_GPIO_CLK_ENABLE()        LED3_GPIO_CLK_ENABLE()
-
 /* Private variables ---------------------------------------------------------*/
+SPI_HandleTypeDef hspi1;
+TIM_HandleTypeDef htim_delay;
+
+uint8_t RF_TX_Test[128]={0X06,0XB3,4,5,1,4,1,9};//????
+uint8_t RF_RX_Test[128]={0};//????
 /* Private user code ---------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private function prototypes -----------------------------------------------*/
-static void APP_GpioConfig(void);
+static void GPIO_Init(void);
+static void SPI_Init(void);
+static void Timer_Delay_Init(void);
+static void SystemClock_Config(void);
+
+// ???? printf ?????,??????
 
 /**
   * @brief  Main program.
   * @retval int
   */
 int main(void)
-{
-  /* Reset of all peripherals, Initializes the Systick. */
-  HAL_Init();
-  
-  /* Initialize GPIO */
-  APP_GpioConfig();
-
-  while (1)
-  {
-    /* Delay 250ms */
-    HAL_Delay(250);
-
-    /* LED flipping */
-    HAL_GPIO_TogglePin(LED_GPIO_PORT, LED_GPIO_PIN);
-  }
-}
-
+{		
+		//Init
+	  HAL_Init();
+		GPIO_Init();
+    SPI_Init();
+		Timer_Delay_Init();
+		//RF Init
+		RF_SPI_Init();//??SPI?????
+		RF_Init(); //?????
+		RF_Tx_Mode();//???????
+		RF_Set_Chn(76);
+		HAL_Delay(200);
+	
+		//main loop
+		while(1) 
+		{
+			uint8_t RF_RX_Test[8]={0};
+			RF_Send_Data(RF_TX_Test);
+			//HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_6);
+			HAL_Delay(250);
+		}
+}	
 /**
   * @brief  GPIO configuration.
   * @param  None
   * @retval None
   */
-static void APP_GpioConfig(void)
+
+static void GPIO_Init(void)
 {
-  GPIO_InitTypeDef  GPIO_InitStruct = {0};
 
-  LED_GPIO_CLK_ENABLE();                                 /* Enable GPIOA clock */
 
-  GPIO_InitStruct.Pin = LED_GPIO_PIN;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;            /* Push-pull output */
-  GPIO_InitStruct.Pull = GPIO_PULLUP;                    /* Enable pull-up */
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;          /* GPIO speed */  
-  /* GPIO initialization */
-  HAL_GPIO_Init(LED_GPIO_PORT, &GPIO_InitStruct);
+}
+
+/**
+  * @brief  SPI configuration.
+  * @param  None
+  * @retval None
+  */
+
+static void SPI_Init(void)
+{
+		__HAL_RCC_SPI1_CLK_ENABLE();
+	  hspi1.Instance = SPI1;
+    hspi1.Init.Mode = SPI_MODE_MASTER;               // ???????
+    hspi1.Init.Direction = SPI_DIRECTION_1LINE;      // 1-line ????
+    hspi1.Init.DataSize = SPI_DATASIZE_8BIT;         // ???? 8 ?
+    hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;       // ????
+    hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;           // ????
+    hspi1.Init.NSS = SPI_NSS_SOFT;                   // ??????
+    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;  // ???
+    hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;          // MSB ???
+    HAL_SPI_Init(&hspi1);
+}
+	
+
+/**
+  * @brief  TIMER delay configuration.
+  * @param  None
+  * @retval None
+  */
+static void Timer_Delay_Init(void)
+{
+		__HAL_RCC_TIM14_CLK_ENABLE();
+    htim_delay.Instance = TIM14;
+    htim_delay.Init.Prescaler = 24 - 1;      // 24MHz/24 = 1MHz ? 1us??
+    htim_delay.Init.CounterMode = TIM_COUNTERMODE_UP;
+    htim_delay.Init.Period = 0xFFFF;         // ??65535us
+    htim_delay.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+    htim_delay.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+    HAL_TIM_Base_Init(&htim_delay);
+}
+
+void SystemClock_Config(void)
+{
+	
 }
 
 /**
@@ -87,6 +136,7 @@ static void APP_GpioConfig(void)
   * @param  None
   * @retval None
   */
+
 void APP_ErrorHandler(void)
 {
   while (1)
