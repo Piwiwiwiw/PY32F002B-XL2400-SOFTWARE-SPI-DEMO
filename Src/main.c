@@ -31,21 +31,35 @@
 #include "main.h"
 #include "RF_SPI.h"
 #include "RF.h"
+#include "RF_Delay.h"
+#include <string.h>
+#include <stdio.h>
 /* Private define ------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
 SPI_HandleTypeDef hspi1;
+UART_HandleTypeDef huart1;
 TIM_HandleTypeDef htim_delay;
 
-uint8_t RF_TX_Test[128]={0X06,0XB3,4,5,1,4,1,9};//????
-uint8_t RF_RX_Test[128]={0};//????
+uint8_t USART_RX_BUFF[40];
+uint8_t USART_TX_BUFF[40];
+
+uint8_t RESET_FLAG = 0;
+uint8_t mode = 1;
+uint8_t FREQ_POINT = 76;
+uint8_t ADDR[5] = {0};
+uint8_t Config[9] = {0x01, C_RF_6dBm, 0x08, 0x4c, 0xcc, 0xcc ,0xcc, 0xcc, 0xcc};
+//RX TEST CMD 2B 0A CF 00 08 02 4B CC CC CC CC CC
+//TX TEST CMD 2B 0A CF 01 08 02 4C CC CC CC CC CC
+
+
 /* Private user code ---------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private function prototypes -----------------------------------------------*/
 static void GPIO_Init(void);
 static void SPI_Init(void);
+static void USART_Init(void);
 static void Timer_Delay_Init(void);
 static void SystemClock_Config(void);
-
 // ???? printf ?????,??????
 
 /**
@@ -54,27 +68,133 @@ static void SystemClock_Config(void);
   */
 int main(void)
 {		
+	
 		//Init
 	  HAL_Init();
+		SystemClock_Config();
 		GPIO_Init();
     SPI_Init();
+		USART_Init();
 		Timer_Delay_Init();
-		//RF Init
+		HAL_UART_Receive_IT(&huart1, USART_RX_BUFF, 1);
+		
 		RF_SPI_Init();//??SPI?????
 		RF_Init(); //?????
-		RF_Tx_Mode();//???????
 		RF_Set_Chn(76);
+		RF_Tx_Mode();//???????
 		HAL_Delay(200);
-	
+
 		//main loop
 		while(1) 
-		{
-			uint8_t RF_RX_Test[8]={0};
-			RF_Send_Data(RF_TX_Test);
-			//HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_6);
-			HAL_Delay(250);
-		}
-}	
+		{	
+			if(RESET_FLAG){
+					unsigned char RF_Init_Buff[16]={0};
+					SPI_Write_Reg(W_REGISTER+CFG_TOP,0x02);
+					DelayMs(2);
+					SPI_Write_Reg(W_REGISTER+CFG_TOP,0x3E);
+					DelayMs(2);
+					Read_RF_Buff(ANALOG_CFG3 , RF_Init_Buff , 6);
+					RF_Init_Buff[5] =((RF_Init_Buff[5]&0xff) | 0x6d);
+					Write_RF_Buff(W_REGISTER+ANALOG_CFG3 , RF_Init_Buff , 6);
+					SPI_Write_Reg(W_REGISTER + EN_AA,     0x00);//?????
+					SPI_Write_Reg(W_REGISTER + EN_RXADDR, 0x01);//??????0-5
+					SPI_Write_Reg(W_REGISTER + SETUP_AW,  0xaf);//???????5??
+					SPI_Write_Reg(W_REGISTER + SETUP_RETR,0x33);//
+					SPI_Write_Reg(W_REGISTER + RF_SETUP, C_DR_250K);//???????250Kpbs
+					SPI_Write_Reg(W_REGISTER+RX_PW_PX,Config[2]);
+					SPI_Write_Reg(W_REGISTER+DYNPD, 0x00);//???
+					RF_Set_Power(Config[1]);
+					RF_Set_Address(Config+4);
+					RF_Clear_Buf();
+					RF_Set_Chn(Config[3]);
+					if(Config[0]){
+						RF_Tx_Mode();
+					}
+					else{
+						RF_Rx_Mode();
+					}
+					mode = Config[0];
+					RESET_FLAG = 0;
+			}
+			
+			
+			if(!mode){
+				unsigned char length = RF_RX_Data(USART_TX_BUFF);
+				if(length){
+					HAL_UART_Transmit(&huart1, USART_TX_BUFF, length, HAL_MAX_DELAY);
+				}
+			}
+		}	
+}
+
+
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+    if (huart->Instance == USART1) {
+				if(USART_RX_BUFF[0] == 0X2B){
+					uint8_t CMD_length;
+					HAL_UART_Receive(&huart1, &CMD_length, 1, 5);
+					if(HAL_UART_Receive(&huart1, USART_RX_BUFF, CMD_length, 10) == HAL_OK){
+						switch(USART_RX_BUFF[0]){
+							
+							case 0xA0:
+								Config[0] = 1;
+								RESET_FLAG = 1;
+								break;
+						
+								
+							case 0xB0:
+								Config[0] = 0;
+								RESET_FLAG = 1;
+								break;
+							
+			
+							case 0XC0:
+								Config[1] = USART_RX_BUFF[1];
+								RESET_FLAG = 1;
+								break;
+							
+							case 0XC1:
+								Config[2] = USART_RX_BUFF[1];
+								RESET_FLAG = 1;
+								break;
+							
+							case 0XC2:
+								Config[3] = USART_RX_BUFF[1];
+								RESET_FLAG = 1;
+								break;
+							
+							case 0XC3:
+								memcpy(Config+4, USART_RX_BUFF+1, 5);
+								RESET_FLAG = 1;
+								break;
+							
+							case 0XCF:
+								memcpy(Config, USART_RX_BUFF+1, 9);
+								RESET_FLAG = 1;
+								break;
+							
+							case 0xA1:
+								if(mode == 1){
+									RF_Send_Data(USART_RX_BUFF+1, CMD_length-1);
+								}
+								break;
+								
+								
+							default:
+								break;
+							}
+						}
+					}		
+					uint8_t m = 63;
+					HAL_UART_Transmit(&huart1, &m, 1, HAL_MAX_DELAY);
+					__HAL_UART_CLEAR_FLAG(&huart1, UART_IT_RXNE);
+					HAL_UART_Receive_IT(&huart1, USART_RX_BUFF, 1);
+    }
+
+}
+
+
 /**
   * @brief  GPIO configuration.
   * @param  None
@@ -83,8 +203,23 @@ int main(void)
 
 static void GPIO_Init(void)
 {
-
-
+		/**USART1 GPIO Configuration    
+        PA4     ------> USART1_RX
+        PA6     ------> USART1_TX 
+      */
+		__HAL_RCC_GPIOA_CLK_ENABLE();
+		GPIO_InitTypeDef GPIO_InitStruct = {0};
+    GPIO_InitStruct.Pin = GPIO_PIN_4;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF1_USART1;  // Alternate Function 1
+		HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+		
+		GPIO_InitStruct.Pin = GPIO_PIN_6;
+		GPIO_InitStruct.Alternate = GPIO_AF1_USART1;
+		HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+				
 }
 
 /**
@@ -103,11 +238,37 @@ static void SPI_Init(void)
     hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;       // ????
     hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;           // ????
     hspi1.Init.NSS = SPI_NSS_SOFT;                   // ??????
-    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;  // ???
+    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;  // ???
     hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;          // MSB ???
     HAL_SPI_Init(&hspi1);
 }
 	
+
+/**
+  * @brief  TIMER delay configuration.
+  * @param  None
+  * @retval None
+  */
+static void USART_Init(void){
+	
+		__HAL_UART_ENABLE_IT(&huart1, UART_IT_RXNE);
+		__HAL_RCC_USART1_CLK_ENABLE();    // ?? USART1 ??
+		huart1.Instance = USART1;
+		huart1.Init.BaudRate = 115200;         // ?????
+		huart1.Init.WordLength = UART_WORDLENGTH_8B;  // 8 ????
+		huart1.Init.StopBits = UART_STOPBITS_1;  // 1 ????
+		huart1.Init.Parity = UART_PARITY_NONE;   // ???
+		huart1.Init.Mode = UART_MODE_TX_RX;     // ?????????
+		huart1.Init.Parity       = UART_PARITY_NONE;
+		huart1.Init.HwFlowCtl    = UART_HWCONTROL_NONE;
+		huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+		huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+		HAL_UART_Init(&huart1);
+	
+		HAL_NVIC_SetPriority(USART1_IRQn, 0, 0);
+		HAL_NVIC_EnableIRQ(USART1_IRQn);
+}
+
 
 /**
   * @brief  TIMER delay configuration.
@@ -126,9 +287,16 @@ static void Timer_Delay_Init(void)
     HAL_TIM_Base_Init(&htim_delay);
 }
 
+
+/**
+  * @brief  SystemClock configuration.
+  * @param  None
+  * @retval None
+  */
 void SystemClock_Config(void)
 {
-	
+	__HAL_RCC_SYSCFG_CLK_ENABLE();
+  __HAL_RCC_PWR_CLK_ENABLE();
 }
 
 /**

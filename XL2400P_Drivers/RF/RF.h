@@ -102,8 +102,8 @@ void RF_Rx_Mode(void);
 void RFAPIChannelNext(void);
 void RFAPIChannelNext_RX(void);
 
-unsigned char RF_Send_Data(unsigned char *Data_Buff);
-
+unsigned char RF_Send_Data(unsigned char *Data_Buff, unsigned char length);
+unsigned char RF_RX_Data(unsigned char* rx_buff);
 
 
 

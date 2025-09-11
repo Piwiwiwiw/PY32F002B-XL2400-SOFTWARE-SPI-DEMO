@@ -29,7 +29,7 @@ void DelayUs(uint16_t us)
 //毫秒延时函数
 void DelayMs(unsigned char Time)
 {
-	HAL_Delay(Time);
+	DelayUs(1000*Time);
 }
 
 

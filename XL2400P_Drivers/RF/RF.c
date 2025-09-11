@@ -4,8 +4,6 @@
 
 unsigned char    gRFChnl;
 
-const unsigned char CHANNELTABLE[] = {05, 76, 19};//频点
-
 unsigned char RF_Test_Adrress[5]={0xcc,0xcc,0xcc,0xcc,0xcc};//RF地址
 
 //射频初始化
@@ -14,10 +12,10 @@ void RF_Init(void)
 	unsigned char RF_Init_Buff[16]={0};
 
 	SPI_Write_Reg(W_REGISTER+CFG_TOP,0x02);
-	HAL_Delay(2);
+	DelayMs(2);
 
-  SPI_Write_Reg(W_REGISTER+CFG_TOP,0x3E);
-	HAL_Delay(2);
+  SPI_Write_Reg(W_REGISTER+CFG_TOP,0x3A);
+	DelayMs(2);
 	
     /* 配置模拟寄存器 */
   Read_RF_Buff(ANALOG_CFG3 , RF_Init_Buff , 6);
@@ -90,7 +88,7 @@ void RF_Reset(void)
    SPI_Write_Reg(W_REGISTER+CFG_TOP,0xEA);
    DelayUs(200);
    SPI_Write_Reg(W_REGISTER+CFG_TOP,0xEE);
-   HAL_Delay(1);
+   DelayMs(1);
 }
 
 //设置频点
@@ -121,7 +119,7 @@ void RF_Set_Address(unsigned char *AddrBuff)
 //设置发射功率
 void RF_Set_Power(unsigned char Power)
 {
-	unsigned char Power_Buff[2]={0};
+	unsigned char Power_Buff[3]={0};
 	Read_RF_Buff(R_REGISTER+RF_SETUP , Power_Buff, 2);
 	Power_Buff[1] = Power;
 	Write_RF_Buff(W_REGISTER+RF_SETUP , Power_Buff ,2);
@@ -136,20 +134,18 @@ void RF_Sleep(void)
 //设置为发射模式
 void RF_Tx_Mode(void)
 {
-   unsigned char Mode_Buff[2]= {0xee, 0x80};
+   unsigned char Mode_Buff[3]= {0xee, 0x80};
    Write_RF_Buff(W_REGISTER+CFG_TOP, Mode_Buff ,2);
    RF_Clear_Buf();
-   HAL_Delay(1);
 }
 
 //设置为接收模式
 void RF_Rx_Mode(void)
 {
-   unsigned char Mode_Buff[2]= {0xee, 0xc0};
+   unsigned char Mode_Buff[3]= {0xee, 0xc0};
    Write_RF_Buff(W_REGISTER+CFG_TOP , Mode_Buff ,2);
    RF_Clear_Buf();
    RF_CE_High();
-   HAL_Delay(1);
 }
 
 
@@ -159,10 +155,10 @@ void RF_Rx_Mode(void)
 //发送动态长度数据
 //参数1 发送数据的地址
 //参数2 发送数据的长度
-unsigned char RF_Send_Data(unsigned char *Data_Buff)
+unsigned char RF_Send_Data(unsigned char *Data_Buff, unsigned char length)
 {
   RF_Clear_Buf();
-	Write_RF_Buff(W_TX_PLOAD,Data_Buff,RF_PACKET_SIZE);//??????
+	Write_RF_Buff(W_TX_PLOAD,Data_Buff, length);//??????
 	RF_CE_High();//??CE
 	DelayUs(30);
 	RF_CE_Low();//??CE
@@ -179,3 +175,20 @@ unsigned char RF_Send_Data(unsigned char *Data_Buff)
 	return 0;
 }
 
+
+
+unsigned char RF_RX_Data(unsigned char* rx_buff)
+{
+    unsigned char RfPlwid=0;
+		if(SPI_Read_Reg(RF_STATUS)&RX_DR){
+			RF_CE_Low();//??CE
+			RfPlwid = SPI_Read_Reg(R_RX_PL_WID);   //??????
+			Read_RF_Buff(R_RX_PLOAD,rx_buff,RfPlwid); //??????
+			RF_Clear_Buf();                       //??FIFO ???????
+			RF_CE_High();
+			return RfPlwid;
+		}
+		else{
+			return 0;
+		}
+}

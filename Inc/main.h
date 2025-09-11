@@ -42,6 +42,7 @@ extern "C" {
 #include "py32f0xx_hal.h"
 #include "py32f002b_hal_spi.h"
 #include "py32f002b_hal_tim.h"
+#include "py32f002b_hal_uart.h"
 /* Private includes ----------------------------------------------------------*/
 /* Private defines -----------------------------------------------------------*/
 /* Exported variables prototypes ---------------------------------------------*/
